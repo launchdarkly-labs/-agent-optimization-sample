@@ -33,7 +33,7 @@ Keys are read from `.env` (gitignored): `LD_SDK_KEY`, `LD_API_KEY`, `LD_PROJECT_
 OPTIMIZATION_KEY=email-agent-opt uv run python optimize_from_config.py
 ```
 
-The command prints the Results-tab link — watch the run there. Each iteration drafts replies to all 10 sample messages at once, GPTZero scores each, and the gate is the **average** (averaging smooths GPTZero's large per-reply variance). The per-reply number is `1 - P(human)` (~0 = human, the goal; ~1 = AI), and GPTZero's full JSON is forwarded to the optimizer as the rationale so each rewrite is informed by it. On success the winner is auto-committed to `email-agent` as a new variation (**Variations** tab).
+The command prints the Results-tab link — watch the run there. Each iteration drafts replies to all 10 sample messages at once, GPTZero scores each, and the gate is the **average** (averaging smooths GPTZero's large per-reply variance). A missing or blank reply counts as `1.0`, so a prompt can't pass by answering only some of the messages. The per-reply number is `1 - P(human)` (~0 = human, the goal; ~1 = AI), and GPTZero's full JSON is forwarded to the optimizer as the rationale so each rewrite is informed by it. On success the winner is auto-committed to `email-agent` as a new variation (**Variations** tab).
 
 The threshold is a **generator gate**, not a verdict — the run's job is to surface a strong candidate, not to certify it. Confirm the candidate against the baseline with a side-by-side eval (see the tutorial).
 
