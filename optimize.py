@@ -24,7 +24,7 @@ from ldai_optimizer import OptimizationResponse
 
 import detector
 from clients import anthropic_async
-from messages import batch_prompt
+from messages import SYNTHETIC_MESSAGES, batch_prompt
 
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-haiku-4-5-20251001")
 OPTIMIZER_MODEL = os.environ.get("OPTIMIZER_MODEL", "claude-haiku-4-5-20251001")
@@ -139,10 +139,13 @@ async def handle_judge_call(key, config, context, is_evaluation=True) -> Optimiz
     """
     text = _extract_candidate(getattr(context, "user_input", "") or "")
     try:
-        replies = [r for r in (json.loads(text) or {}).get("replies", [])
-                   if isinstance(r, str) and r.strip()]
-    except (ValueError, TypeError):
-        replies = []
+        parsed = (json.loads(text) or {}).get("replies", [])
+    except (ValueError, TypeError, AttributeError):
+        parsed = []
+    replies = [r for r in parsed if isinstance(r, str) and r.strip()] if isinstance(parsed, list) else []
+    # Every sample message must get a reply. Missing or blank replies count as the worst
+    # score, so a prompt can't pass by answering only the easy messages and leaving the rest blank.
+    missing = max(len(SYNTHETIC_MESSAGES) - len(replies), 0)
     if not replies:
         # An empty/degenerate draft must FAIL the inverted gate — scoring it (the detector
         # returns 0.0 for empty text) would read as a perfect pass.
@@ -161,12 +164,18 @@ async def handle_judge_call(key, config, context, is_evaluation=True) -> Optimiz
             return OptimizationResponse(output=json.dumps(
                 {"score": 1.0, "rationale": f"GPTZero detector failed: {e}"}))
         results.append({"reply": reply, "ai_likeness": s, "gptzero": raw})
-    avg = round(sum(r["ai_likeness"] for r in results) / len(results), 4)
+    avg = round((sum(r["ai_likeness"] for r in results) + missing) / (len(results) + missing), 4)
     # The gate is the AVERAGE. Hand the optimizer the full per-reply GPTZero JSON so it can
     # see which replies/sentences read as AI and revise. Goal: every reply classified 'human'.
+    missing_note = (
+        f"{missing} of {len(SYNTHETIC_MESSAGES)} messages got no reply and each scored 1.0; "
+        "reply to every message.\n"
+        if missing else ""
+    )
     rationale = (
         f"{HUMANIZE_TIPS}\n\n"
-        f"Average AI-likeness across {len(results)} replies = {avg} (lower is more human; "
+        f"{missing_note}"
+        f"Average AI-likeness across {len(results) + missing} replies = {avg} (lower is more human; "
         "goal: each reply classified 'human', i.e. 1 - P(human) near 0). Per-reply GPTZero "
         f"results:\n{json.dumps(results)}"
     )
