@@ -1,6 +1,6 @@
 # agent-optimization-sample
 
-Runnable companion code for the [agent optimization tutorial](https://docs.launchdarkly.com/tutorials/agent-optimization).
+Runnable companion code for the [agent optimization tutorial](https://launchdarkly.com/docs/tutorials/agent-optimization?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=agent_control&utm_content=agent_optimization_sample).
 
 Optimizes an **email-reply drafter** to sound human, judged by **[GPTZero](https://gptzero.me/)** (an AI detector — not a language model) wired in *inverted* so the optimizer drives "AI-likeness" down. The run streams to the optimization's **Results** tab in LaunchDarkly and commits a recommended variation.
 
